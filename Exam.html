@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#101d29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="motodrom-icon-192.png"><script src="motodrom-fullscreen.js" defer></script><title>Мотодром • Tricker 250</title><meta name=motodrom-build content=motodrom-r9-20-touch-brakes>
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#101d29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="motodrom-icon-192.png"><script src="motodrom-fullscreen.js" defer></script><title>Мотодром • Tricker 250</title><meta name=motodrom-build content=motodrom-r9-21-compact-timer>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#15191c;color:white;font:15px Arial;overflow:hidden;user-select:none}canvas{display:block;touch-action:none}
 header,footer,aside,main{position:absolute;background:#101921ed;border:1px solid #ffffff25;border-radius:16px;box-shadow:0 6px 24px #12182129}
@@ -219,12 +219,22 @@ body.deskRideMinimal #maneuverTimer{top:max(10px,env(safe-area-inset-top))}
 #maneuverTimerDigits{font:750 clamp(25px,6vw,36px)/1 Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #maneuverTimerDigits small{display:inline;font-size:.46em;font-weight:650;opacity:.82}
 @media (pointer:coarse),(max-width:900px){
- #maneuverTimer,body.deskRideMinimal #maneuverTimer{top:calc(var(--top,8px) + 50px);padding:5px 11px 6px;min-width:125px}
- #maneuverTimerDigits{font-size:clamp(23px,6vw,29px)}
- body:has(#maneuverTimer:not([hidden])) #phoneReadout{top:calc(var(--top,8px) + 111px)}
+ #maneuverTimer,body.deskRideMinimal #maneuverTimer{
+  top:auto;bottom:calc(var(--bottom,9px) + var(--diam,145px) + 8px);
+  left:calc(var(--edge,9px) + 2vw);transform:none;
+  gap:0;padding:5px 8px;min-width:0;border-radius:8px;
+  box-shadow:0 3px 9px #0006
+ }
+ #maneuverTimerLabel{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #maneuverTimerDigits{font-size:clamp(16px,3.8vw,20px)}
+ #maneuverTimerDigits small{font-size:.64em}
 }
-@media (orientation:landscape) and (min-width:691px){
- body:has(#maneuverTimer:not([hidden])) #phoneReadout{top:var(--top,8px)}
+@media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:900px){
+ #maneuverTimer,body.deskRideMinimal #maneuverTimer{
+  left:calc(var(--edge,9px) + 2vw + var(--diam,145px) + 10px);
+  bottom:var(--bottom,9px)
+ }
+ body:has(#quickGears:not([hidden])) #maneuverTimer{bottom:calc(var(--bottom,9px) + 51px)}
 }
 #ranking .rankRow{flex-wrap:wrap}
 #rankingPrivacy,#rankingSync{font-size:13px;color:#b8d5df;margin:7px 0;line-height:1.35}
