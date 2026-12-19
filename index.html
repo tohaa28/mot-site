@@ -458,6 +458,19 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
 #phoneTiltSettings .tiltActions{display:flex;flex-wrap:wrap;gap:6px}
 #phoneTiltSettings button{width:auto;min-height:40px}
 #gameSettings{max-height:calc(100dvh - 24px);overflow:auto}
+
+/* Only the measured angle is shown in tilt mode. Keep the throttle on the right. */
+#phoneTiltAngle{display:none;pointer-events:none}
+body.phoneTiltOn #turnPad{display:none}
+body.phoneTiltOn #traction{margin-inline-start:auto}
+body.phoneTiltOn #phoneTiltAngle{
+ display:block;position:fixed;z-index:4;
+ left:max(9px,env(safe-area-inset-left));bottom:max(9px,env(safe-area-inset-bottom));
+ min-width:52px;padding:5px 8px;border:1px solid #ffffff3d;border-radius:8px;
+ background:#102136e8;color:#f5f8fb;text-align:center;font:700 14px/1.2 Arial,sans-serif;
+ font-variant-numeric:tabular-nums;white-space:nowrap
+}
+body.phoneTiltOn.phoneMenu #phoneTiltAngle{visibility:hidden}
 </style><style>#ratingWithoutGame{position:fixed;z-index:101;top:calc(env(safe-area-inset-top,0px) + 52px);left:50%;transform:translateX(-50%);padding:11px 16px;max-width:90vw;text-align:center;border:1px solid #8cc8bc;border-radius:10px;background:#183b42;color:#eefff9;font:700 15px/1.25 system-ui,sans-serif;text-decoration:none}#ratingWithoutGame[hidden]{display:none}</style><body><a id=ratingWithoutGame href="rating.html">Открыть общий рейтинг без 3D</a><div id=maneuverTimer role=timer aria-live=off aria-label="Время скоростного маневрирования" hidden><span id=maneuverTimerLabel>Время заезда</span><span id=maneuverTimerDigits><span id=maneuverTime>0,00</span><small> / 35 с</small></span></div><section id=examVerdict role=status aria-live=polite aria-atomic=true hidden><strong id=examVerdictTitle></strong><span id=examVerdictReason></span></section><p id="helmetAssetWarning" role="alert" hidden style="position:fixed;z-index:100;top:3em;left:1em;background:#532a17;color:white;padding:.8em">Не удалось загрузить модель шлема Blender Edit-08.</p>
 <button type=button id=examMenuToggle aria-controls="gameHeader phoneTop" aria-expanded=false aria-label="Открыть меню экзамена" title="Меню экзамена">
 <svg viewBox="0 0 24 24" aria-hidden=true focusable=false><path d="M10 3h4l.55 2.45 1.77 1.02 2.41-.75 2 3.46-1.86 1.72v2.05l1.86 1.72-2 3.46-2.41-.75-1.77 1.02L14 21h-4l-.55-2.6-1.77-1.02-2.41.75-2-3.46 1.86-1.72V11L3.27 9.18l2-3.46 2.41.75 1.77-1.02L10 3Z"/><circle cx=12 cy=12 r=3.1/></svg></button>
@@ -541,6 +554,7 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
 <dialog id="fullscreenHelp" aria-labelledby="fullscreenHelpTitle"><h2 id="fullscreenHelpTitle">На весь экран</h2><p id="fullscreenHelpText"></p><button type="button" id="fullscreenHelpClose">Понятно</button></dialog><div id=phoneReadout><span id=mobileTitle></span><span id=mobileClock></span><span id=mobileHint></span></div>
 <div id=quickGears hidden><button data-box=Minus>−</button><button data-box=KeyN id=quickN>N</button><button data-box=Equal>+</button><button data-box=KeyG id=quickHand>Рука</button><button data-box=KeyK id=quickStart hidden>Пуск</button></div>
 <button id=slow aria-pressed=false>Медленно</button>
+<output id=phoneTiltAngle aria-label="Угол наклона телефона" aria-live=off>—</output>
 <nav aria-label="Управление мотоциклом">
 <div class="stick" id=turnPad aria-label="Поворот влево и вправо"><span>ПОВОРОТ</span><b><em>‹</em><em>›</em></b><i></i></div>
 <div class="stick" id=traction role=group aria-label="Газ и тормоза: вверх газ, вниз оба тормоза, вниз-вправо передний, вниз-влево задний">
@@ -637,13 +651,20 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
  }
  const document=globalThis.document
  if(!document)return
+ const tiltAngle=document.getElementById('phoneTiltAngle')
  const toggle=document.getElementById('tiltSteering'), panel=document.getElementById('phoneTiltSettings')
  const center=document.getElementById('tiltCenter'), retry=document.getElementById('tiltRetry'), note=document.getElementById('tiltStatus')
  if(!toggle||!panel||!center||!retry||!note)return
  const phone=matchMedia('(pointer:coarse)')
  const key='motodrom.phone-tilt.v1'
  let enabled=false,pending=false,epoch=0,last=null,neutral=null,lastAt=0,value=0,previousAngle=null,requiresGesture=false,issue=''
- let listening=false,timeout=0
+ let listening=false,timeout=0,displayAngle=null
+ function showAngle(next){
+  const rounded=Number.isFinite(next)?Math.round(next):null
+  if(rounded===displayAngle)return
+  displayAngle=rounded
+  if(tiltAngle)tiltAngle.textContent=rounded===null?'—':(rounded<0?'−':rounded>0?'+':'')+Math.abs(rounded)+'°'
+ }
  const support=()=>globalThis.isSecureContext&&typeof globalThis.DeviceOrientationEvent==='function'
  const angle=()=>{
   const a=screen.orientation?.angle
@@ -653,6 +674,7 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
  const memo=on=>{try{localStorage.setItem(key,on?'1':'0')}catch{}}
  function render(){
   panel.hidden=!phone.matches
+  document.body.classList.toggle('phoneTiltOn',enabled&&phone.matches)
   toggle.checked=enabled
   toggle.disabled=!support()||pending
   center.disabled=!enabled||!fresh()
@@ -660,11 +682,11 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
   retry.disabled=pending
   const info=!support()?'В этом браузере наклон недоступен.':pending?'Запрашиваем доступ к датчикам…':issue||
    (!enabled?'Кнопка поворота остаётся доступной.':fresh()?'Наклоняй телефон влево или вправо. «Выставить прямо» запоминает положение.':
-    requiresGesture?'Если наклон не работает, нажми «Разрешить датчики».':'Нет сигнала от датчиков. Можно рулить кнопкой.')
+    requiresGesture?'Если наклон не работает, нажми «Разрешить датчики».':'Нет сигнала от датчиков. Чтобы вернуть кнопку поворота, выключите управление наклоном.')
   if(note.textContent!==info)note.textContent=info
  }
  function clear(){
-  last=null;neutral=null;value=0;lastAt=0;previousAngle=null;clearTimeout(timeout);timeout=0
+  last=null;neutral=null;value=0;lastAt=0;previousAngle=null;clearTimeout(timeout);timeout=0;showAngle(null)
   render()
  }
  function sample(e){
@@ -674,7 +696,9 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
   const now=performance.now(), elapsed=now-lastAt
   if(neutral===null||screenAngle!==previousAngle||elapsed>STALE){neutral=roll;value=0}
   const dt=clamp(elapsed/1000,.008,.1)
-  const target=command(roll-neutral)
+  const delta=roll-neutral
+  showAngle(delta)
+  const target=command(delta)
   value+=(target-value)*(1-Math.exp(-dt*20))
   const statusChanged=last===null||elapsed>STALE||!!issue
   previousAngle=screenAngle;last=roll;lastAt=now;issue=''
@@ -714,7 +738,7 @@ body.examMode.phoneMenu > header{opacity:1;visibility:visible;pointer-events:aut
   else{++epoch;pending=false;enabled=false;issue='';memo(false);listen(false);clear()}
  })
  retry.addEventListener('click',()=>void start())
- center.addEventListener('click',()=>{if(enabled&&fresh()){neutral=last;value=0}})
+ center.addEventListener('click',()=>{if(enabled&&fresh()){neutral=last;value=0;showAngle(0)}})
  phone.addEventListener('change',()=>{listen(enabled&&phone.matches);clear()})
  screen.orientation?.addEventListener?.('change',clear)
  window.addEventListener('orientationchange',clear)
